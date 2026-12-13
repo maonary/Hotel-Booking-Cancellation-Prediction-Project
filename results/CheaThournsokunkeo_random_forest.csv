@@ -1,0 +1,2 @@
+Model,Best Parameters,Training Accuracy,Training F1,CV F1,Test Accuracy,Test Precision,Test Recall,Test F1,Test ROC AUC,Training Time (seconds)
+Random Forest,"{'n_estimators': 300, 'min_samples_split': 5, 'min_samples_leaf': 2, 'max_features': 'sqrt', 'max_depth': 30, 'class_weight': 'balanced'}",0.9021214184694358,0.8712783985230701,0.8118551082131612,0.8622611464968153,0.8044337137840211,0.8296547821165817,0.8168496127486488,0.9379794272857047,885.7

@@ -1,0 +1,2 @@
+model_name,best_params,training_accuracy,training_precision,training_recall,training_f1,cv_f1,test_accuracy,test_precision,test_recall,test_f1,training_time_seconds
+Logistic Regression,"{'C': 1, 'class_weight': 'balanced', 'solver': 'lbfgs'}",0.8291236708396627,0.7413552528097014,0.8269285188748656,0.7818072369741155,0.7792941780280284,0.8267683540060342,0.739139281717367,0.8222976796830787,0.7785040720102872,20.63278818130493
