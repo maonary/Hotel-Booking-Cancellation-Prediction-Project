@@ -12,3 +12,6 @@ __pycache__/
 
 # Environment variables
 .env
+
+models/*.joblib
+data/processed/X_train.csv
