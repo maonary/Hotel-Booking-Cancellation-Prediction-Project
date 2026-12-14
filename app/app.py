@@ -751,7 +751,7 @@ st.markdown(
     """
     <div class="hero">
         <div class="hero-title">
-            🏨 Hotel Booking Predictor
+            🏨 Hotel Booking Cancellation Predictor
         </div>
         <p class="hero-description">
             Predict hotel booking cancellations using
