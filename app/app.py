@@ -13,9 +13,9 @@ TARGET = "is_canceled"  # 1 = canceled, 0 = not canceled
 
 DATA_FILE = Path(__file__).parent / "data.csv"  # your data, used to fill the dropdowns
 
-# Value sent when the agent box is left empty. Use 0 if you filled missing agents with 0.
+# Value sent when the agent box is left empty. Use 0 if you filled missing agents with 0. 
 
-NO_AGENT = np.nan
+NO_AGENT = np.nan 
 
 # Inputs for your data. The dropdown choices below are replaced by those in data.csv.
 CHOICES = {
@@ -188,3 +188,4 @@ with batch_tab:
         st.subheader("Predictions")
         st.dataframe(output.head(100))
         st.download_button("Download all predictions", output.to_csv(index=False), "predictions.csv")
+        
