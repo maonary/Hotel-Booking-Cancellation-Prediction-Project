@@ -1,5 +1,9 @@
 models/knn_model.joblib filter=lfs diff=lfs merge=lfs -text
 <<<<<<< HEAD
+<<<<<<< HEAD
+=======
+models/best_model.joblib filter=lfs diff=lfs merge=lfs -text
+>>>>>>> f39c734fab87c766c49d259f7e05065d44e2c02b
 =======
 models/best_model.joblib filter=lfs diff=lfs merge=lfs -text
 >>>>>>> f39c734fab87c766c49d259f7e05065d44e2c02b
