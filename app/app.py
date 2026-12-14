@@ -2,21 +2,30 @@ from datetime import date, timedelta
 from pathlib import Path
 
 import joblib
+import numpy as np
 import pandas as pd
 import streamlit as st
 from sklearn.metrics import accuracy_score, f1_score, precision_score, recall_score, roc_auc_score
 
 MODEL_DIR = Path(__file__).parent / "models"
+
 TARGET = "is_canceled"  # 1 = canceled, 0 = not canceled
 
-# Inputs based on the public "Hotel Booking Demand" dataset. Edit to match your data.
+DATA_FILE = Path(__file__).parent / "data.csv"  # your data, used to fill the dropdowns
+
+# Value sent when the agent box is left empty. Use 0 if you filled missing agents with 0.
+
+NO_AGENT = np.nan
+
+# Inputs for your data. The dropdown choices below are replaced by those in data.csv.
 CHOICES = {
-    "hotel": ["City Hotel", "Resort Hotel"],
+    "hotel": ["Resort Hotel - Chandigarh", "Resort Hotel - Mumbai", "Resort Hotel - Delhi",
+    "Resort Hotel - Kolkata", "Resort Hotel - Lucknow"],
     "meal": ["BB", "HB", "FB", "SC", "Undefined"],
+    "country": ["PRT"],
     "market_segment": ["Online TA", "Offline TA/TO", "Direct", "Corporate", "Groups", "Complementary", "Aviation"],
     "distribution_channel": ["TA/TO", "Direct", "Corporate", "GDS"],
     "reserved_room_type": list("ABCDEFGHLP"),
-    "assigned_room_type": list("ABCDEFGHIKLP"),
     "deposit_type": ["No Deposit", "Non Refund", "Refundable"],
     "customer_type": ["Transient", "Transient-Party", "Contract", "Group"],
 }
@@ -24,12 +33,20 @@ NUMBERS = {  # name: default value
     "lead_time": 30, "stays_in_weekend_nights": 1, "stays_in_week_nights": 2,
     "adults": 2, "children": 0, "babies": 0, "is_repeated_guest": 0,
     "previous_cancellations": 0, "previous_bookings_not_canceled": 0,
-    "booking_changes": 0, "agent": 0, "company": 0, "days_in_waiting_list": 0,
-    "adr": 100.0, "required_car_parking_spaces": 0, "total_of_special_requests": 0,
+    "days_in_waiting_list": 0, "adr": 100.0,
+    "required_car_parking_spaces": 0, "total_of_special_requests": 0,
 }
-TEXTS = {"country": "PRT"}
-DATE_COLS = ["arrival_date_year", "arrival_date_month", "arrival_date_week_number", "arrival_date_day_of_month"]
-ALL_COLS = list(CHOICES) + list(NUMBERS) + list(TEXTS) + DATE_COLS
+DATE_COLS = ["arrival_date_month", "arrival_date_week_number", "arrival_date_day_of_month"]
+ALL_COLS = list(CHOICES) + list(NUMBERS) + DATE_COLS + ["agent", "city"]
+
+
+@st.cache_data
+def load_choices():
+    """Read the dropdown values from data.csv, if it is there."""
+    if not DATA_FILE.exists():
+        return {}
+    data = pd.read_csv(DATA_FILE, usecols=lambda c: c in CHOICES)
+    return {c: sorted(data[c].dropna().unique().tolist()) for c in data}
 
 
 @st.cache_resource
@@ -84,6 +101,9 @@ st.markdown("""
 </div>
 """, unsafe_allow_html=True)
 
+CHOICES.update(load_choices())
+if not DATA_FILE.exists():
+    st.warning("data.csv not found, so the dropdowns show only sample values.")
 models = load_models()
 if not models:
     st.error("No models found. Put your .joblib or .pkl files in the 'models' folder.")
@@ -100,12 +120,11 @@ with single_tab:
         cols = st.columns(3)
         arrival = cols[0].date_input("Arrival date", date.today() + timedelta(days=30))
         row.update(
-            arrival_date_year=arrival.year,
             arrival_date_month=arrival.strftime("%B"),
             arrival_date_week_number=arrival.isocalendar()[1],
             arrival_date_day_of_month=arrival.day,
         )
-        for i, name in enumerate((c for c in needed if c not in DATE_COLS), start=1):
+        for i, name in enumerate((c for c in needed if c not in DATE_COLS + ["city"]), start=1):
             box = cols[i % 3]
             label = name.replace("_", " ").capitalize()
             if name in CHOICES:
@@ -113,10 +132,14 @@ with single_tab:
             elif name in NUMBERS:
                 default = NUMBERS[name]
                 row[name] = box.number_input(label, min_value=type(default)(0), value=default)
-            elif name in TEXTS:
-                row[name] = box.text_input(label, TEXTS[name])
+            elif name == "agent":
+                agent = box.number_input("Agent ID (empty = no agent)", min_value=0, value=None, step=1)
+                row[name] = NO_AGENT if agent is None else agent
             else:  # a feature not listed above (e.g. one you engineered)
                 row[name] = box.number_input(label, value=0.0)
+        if "city" in needed:  # taken from the hotel name, e.g. "Resort Hotel - Mumbai"
+            hotel = row.get("hotel") or cols[0].selectbox("Hotel", CHOICES["hotel"])
+            row["city"] = hotel.split(" - ")[-1]
         submitted = st.form_submit_button("Predict", type="primary")
 
     if submitted:
