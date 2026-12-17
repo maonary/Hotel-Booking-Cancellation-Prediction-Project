@@ -8,7 +8,6 @@ import pycountry
 import streamlit as st
 
 from sklearn.model_selection import train_test_split
-from sklearn.metrics import accuracy_score, precision_score, recall_score, f1_score
 
 
 # =====================================================
@@ -36,19 +35,6 @@ MODEL_FILES = {
 
 RECOMMENDED_MODEL = "Random Forest"
 
-BATCH_FEATURES = [
-    "country",
-    "lead_time",
-    "deposit_type",
-    "agent",
-    "market_segment",
-    "total_of_special_requests",
-    "customer_type",
-    "previous_cancellations",
-    "required_car_parking_spaces",
-    "adr"
-]
-
 FEATURE_NAMES = {
     "country": "🌍 Guest Country",
     "lead_time": "📅 Lead Time",
@@ -63,6 +49,28 @@ FEATURE_NAMES = {
 }
 
 
+# Exact user-facing columns accepted by the multiple-booking upload.
+REQUIRED_UPLOAD_COLUMNS = [
+    "country",
+    "lead_time",
+    "deposit_type",
+    "agent",
+    "market_segment",
+    "total_of_special_requests",
+    "customer_type",
+    "previous_cancellations",
+    "required_car_parking_spaces",
+    "adr",
+]
+UPLOAD_NUMERIC_COLUMNS = [
+    "lead_time",
+    "total_of_special_requests",
+    "previous_cancellations",
+    "required_car_parking_spaces",
+    "adr",
+]
+
+
 # =====================================================
 # 2. CUSTOM DASHBOARD STYLE
 # =====================================================
@@ -70,13 +78,13 @@ FEATURE_NAMES = {
 st.markdown("""
 <style>
 .stApp {
-    background-color: #F4F7FC;
+    background: linear-gradient(180deg, #F7F9FD 0%, #EEF3FA 100%);
     color: #1E293B;
 }
 
 .block-container {
-    max-width: 1250px;
-    padding-top: 2rem;
+    max-width: 1360px;
+    padding-top: 1.5rem;
     padding-bottom: 3rem;
 }
 
@@ -166,16 +174,26 @@ p, label, .stMarkdown, .stCaption {
 /* HERO */
 
 .hero {
-    background: linear-gradient(120deg, #102B50, #2865A8);
-    padding: 30px;
-    border-radius: 18px;
+    background: radial-gradient(circle at top right, rgba(99, 169, 255, .35), transparent 35%), linear-gradient(120deg, #0B1F3A 0%, #174A82 58%, #286DB3 100%);
+    padding: 38px 40px;
+    border-radius: 22px;
+    box-shadow: 0 16px 38px rgba(16, 43, 80, .16);
     color: #FFFFFF;
     margin-bottom: 25px;
 }
 
-.hero-title {
-    font-size: 29px;
+.hero-eyebrow {
+    color: #B9D8FA !important;
+    font-size: 11px;
     font-weight: 800;
+    letter-spacing: 2px;
+    margin-bottom: 10px;
+}
+
+.hero-title {
+    font-size: 34px;
+    font-weight: 800;
+    letter-spacing: -0.7px;
     margin-bottom: 8px;
     color: #FFFFFF !important;
 }
@@ -214,9 +232,10 @@ p, label, .stMarkdown, .stCaption {
 div[data-testid="stMetric"] {
     background: #FFFFFF;
     padding: 20px;
-    border-radius: 15px;
-    border: 1px solid #E2E8F0;
-    box-shadow: 0 3px 12px rgba(15, 40, 75, 0.04);
+    border-radius: 18px;
+    border: 1px solid #E5ECF5;
+    box-shadow: 0 8px 24px rgba(15, 40, 75, 0.055);
+    transition: transform .18s ease, box-shadow .18s ease;
 }
 
 div[data-testid="stMetricLabel"],
@@ -256,28 +275,46 @@ div[data-baseweb="input"] input {
     -webkit-text-fill-color: #17365D !important;
 }
 
-/* PREDICTION BUTTON */
+/* HIGH-VISIBILITY ACTION BUTTONS */
 
-div[data-testid="stFormSubmitButton"] button {
-    background: linear-gradient(90deg, #245A9B, #3478C5) !important;
+div[data-testid="stFormSubmitButton"] button,
+.stButton > button[kind="primary"] {
+    background: linear-gradient(110deg, #1769D2 0%, #3689F5 100%) !important;
     color: #FFFFFF !important;
-    font-size: 22px !important;
-    font-weight: 750 !important;
-    border: none !important;
-    border-radius: 11px !important;
-    min-height: 55px !important;
+    font-size: 17px !important;
+    font-weight: 800 !important;
+    letter-spacing: .2px !important;
+    border: 0 !important;
+    border-radius: 13px !important;
+    min-height: 58px !important;
+    box-shadow: 0 9px 20px rgba(34, 113, 218, .28) !important;
+    transition: all .18s ease !important;
 }
 
-div[data-testid="stFormSubmitButton"] button p {
+div[data-testid="stFormSubmitButton"] button p,
+.stButton > button[kind="primary"] p {
     color: #FFFFFF !important;
-    font-size: 22px !important;
-    font-weight: 750 !important;
+    font-size: 17px !important;
+    font-weight: 800 !important;
 }
 
-div[data-testid="stFormSubmitButton"] button:hover {
-    background: #17365D !important;
-    color: #FFFFFF !important;
+div[data-testid="stFormSubmitButton"] button:hover,
+.stButton > button[kind="primary"]:hover {
+    background: linear-gradient(110deg, #1054AE 0%, #226FD0 100%) !important;
+    box-shadow: 0 12px 25px rgba(34, 113, 218, .36) !important;
     transform: translateY(-2px);
+}
+
+div[data-testid="stFormSubmitButton"] button:focus,
+.stButton > button[kind="primary"]:focus {
+    outline: 3px solid rgba(54, 137, 245, .25) !important;
+    outline-offset: 3px !important;
+}
+
+.stButton > button:not([kind="primary"]) {
+    border-radius: 11px !important;
+    border: 1px solid #CBD8E8 !important;
+    font-weight: 650 !important;
 }
 
 /* RESULT CARD */
@@ -307,6 +344,40 @@ div[data-testid="stProgress"] {
 
 div[data-testid="stProgress"] > div {
     width: 100% !important;
+}
+
+/* BUSINESS INSIGHTS */
+
+.insight-note {
+    background: #EAF3FF;
+    border: 1px solid #CFE2FA;
+    border-left: 4px solid #2878D0;
+    color: #23466F !important;
+    padding: 16px 18px;
+    border-radius: 12px;
+    line-height: 1.6;
+    margin: 12px 0 22px 0;
+}
+
+.insight-note strong {
+    color: #17365D !important;
+}
+
+div[role="radiogroup"] {
+    gap: 10px;
+}
+
+div[role="radiogroup"] label {
+    background: #FFFFFF;
+    border: 1px solid #DCE6F2;
+    border-radius: 12px;
+    padding: 10px 16px;
+}
+
+div[data-testid="stExpander"] {
+    border: 1px solid #E1E9F3;
+    border-radius: 13px;
+    background: rgba(255,255,255,.78);
 }
 
 /* FOOTER */
@@ -465,10 +536,9 @@ except Exception as e:
 X = df.drop(columns=["is_canceled"])
 y = df["is_canceled"]
 
-# Keep the actual test records and labels for batch prediction.
-X_train, X_test, y_train, y_test = train_test_split(
+# Keep a training reference split for default form values and categories.
+X_train, _ = train_test_split(
     X,
-    y,
     test_size=0.2,
     random_state=42,
     stratify=y
@@ -481,14 +551,6 @@ scaler = artifacts["scaler"]
 categorical_cols = X_train.select_dtypes(
     include=["object", "string", "category"]
 ).columns.tolist()
-
-# Make a fixed order so that 100, 200, 500, etc. use
-# progressively larger portions of the same test-record order.
-ordered_test_indices = X_test.sample(
-    frac=1,
-    random_state=42
-).index.tolist()
-
 
 # =====================================================
 # 5. CREATE DEFAULT BOOKING
@@ -589,32 +651,117 @@ def prepare_input_data(booking_values):
     return input_df
 
 
-def prepare_batch_data(raw_data):
+def normalize_uploaded_country(value):
+    """Convert ISO-3 country codes to the full country names used by training."""
+    text_value = str(value).strip()
+    if len(text_value) == 3 and text_value.isalpha():
+        country = pycountry.countries.get(alpha_3=text_value.upper())
+        if country:
+            return country.name
+    return text_value
 
-    batch_df = raw_data.copy()
 
-    batch_df = pd.get_dummies(
-        batch_df,
-        columns=categorical_cols,
-        drop_first=True,
-        dtype=int
-    )
+def normalize_uploaded_agent(value):
+    """Match Excel numeric agent IDs to the string format used by the app."""
+    text_value = str(value).strip()
+    try:
+        numeric_value = float(text_value)
+        if np.isfinite(numeric_value):
+            return str(numeric_value)
+    except (TypeError, ValueError):
+        pass
+    return text_value
 
-    batch_df = batch_df.reindex(
-        columns=feature_columns,
-        fill_value=0
-    )
 
-    batch_df[numerical_cols] = scaler.transform(
-        batch_df[numerical_cols]
-    )
+def validate_uploaded_bookings(uploaded_df):
+    """Validate required columns and values; return cleaned rows and warnings."""
+    if uploaded_df.empty:
+        raise ValueError("The uploaded file does not contain any booking rows.")
 
-    if list(batch_df.columns) != list(feature_columns):
+    if uploaded_df.columns.duplicated().any():
+        duplicates = uploaded_df.columns[uploaded_df.columns.duplicated()].tolist()
         raise ValueError(
-            "Batch feature columns do not match the trained model."
+            "Duplicate column names were found: " + ", ".join(map(str, duplicates))
         )
 
-    return batch_df
+    missing_columns = [
+        column for column in REQUIRED_UPLOAD_COLUMNS
+        if column not in uploaded_df.columns
+    ]
+    if missing_columns:
+        raise ValueError(
+            "Missing required columns: " + ", ".join(missing_columns)
+            + ". Please use the exact column names shown in the template."
+        )
+
+    # Keep the ten supported inputs. Any additional columns are intentionally ignored.
+    clean_df = uploaded_df[REQUIRED_UPLOAD_COLUMNS].copy()
+    clean_df = clean_df.dropna(how="all")
+
+    if clean_df.empty:
+        raise ValueError("No booking rows with data were found in the uploaded file.")
+
+    for column in UPLOAD_NUMERIC_COLUMNS:
+        original_values = clean_df[column].copy()
+        clean_df[column] = pd.to_numeric(clean_df[column], errors="coerce")
+        invalid_mask = clean_df[column].isna()
+        if invalid_mask.any():
+            bad_rows = (clean_df.index[invalid_mask] + 2).tolist()[:10]
+            raise ValueError(
+                f"Column '{column}' contains blank or non-numeric values "
+                f"in spreadsheet row(s): {bad_rows}."
+            )
+        if not np.isfinite(clean_df[column].to_numpy(dtype=float)).all():
+            raise ValueError(f"Column '{column}' contains an infinite value.")
+        if (clean_df[column] < 0).any():
+            raise ValueError(f"Column '{column}' cannot contain negative values.")
+
+    categorical_columns = [
+        "country", "deposit_type", "agent", "market_segment", "customer_type"
+    ]
+    for column in categorical_columns:
+        clean_df[column] = clean_df[column].astype("string").str.strip()
+        if clean_df[column].isna().any() or clean_df[column].eq("").any():
+            raise ValueError(f"Column '{column}' contains blank values.")
+
+    clean_df["country"] = clean_df["country"].apply(normalize_uploaded_country)
+    clean_df["agent"] = clean_df["agent"].apply(normalize_uploaded_agent)
+
+    warnings = []
+    for column in categorical_columns:
+        known_values = set(X_train[column].dropna().astype(str).unique())
+        uploaded_values = set(clean_df[column].astype(str).unique())
+        unseen_values = sorted(uploaded_values - known_values)
+        if unseen_values:
+            preview = ", ".join(unseen_values[:5])
+            if len(unseen_values) > 5:
+                preview += ", ..."
+            warnings.append(
+                f"'{column}' contains value(s) not seen during training: {preview}. "
+                "The model can still run, but those categories may be encoded as unseen values."
+            )
+
+    return clean_df.reset_index(drop=True), warnings
+
+
+def predict_uploaded_bookings(uploaded_df, model_name):
+    """Prepare and predict uploaded bookings in a batch."""
+    prepared_rows = [
+        prepare_input_data(row.to_dict())
+        for _, row in uploaded_df.iterrows()
+    ]
+    batch_input = pd.concat(prepared_rows, ignore_index=True)
+    predictions, probabilities = predict_booking(model_name, batch_input)
+
+    results = uploaded_df.copy()
+    results.insert(0, "Booking Number", np.arange(1, len(results) + 1))
+    results["Predicted Status"] = np.where(
+        predictions == 1, "Canceled", "Not Canceled"
+    )
+    if probabilities is not None:
+        results["Cancellation Probability (%)"] = np.round(probabilities, 2)
+
+    return results, predictions, probabilities
 
 
 # =====================================================
@@ -716,29 +863,22 @@ def explain_prediction(model_name, booking_values):
 
 
 # =====================================================
-# 8. MULTIPLE BOOKING ANALYSIS FUNCTIONS
+# =====================================================
+# 8. BUSINESS INSIGHTS FUNCTIONS
 # =====================================================
 
-def categorize_batch_feature(feature, series):
-
+def categorize_insight_feature(feature, series):
+    """Create readable groups for business-facing cancellation analysis."""
     values = series.copy()
 
     if feature == "lead_time":
-
         return pd.cut(
             values,
             bins=[-1, 7, 30, 90, 180, float("inf")],
-            labels=[
-                "0-7 days",
-                "8-30 days",
-                "31-90 days",
-                "91-180 days",
-                "180+ days"
-            ]
+            labels=["0–7 days", "8–30 days", "31–90 days", "91–180 days", "180+ days"]
         ).astype(str)
 
     if feature == "total_of_special_requests":
-
         return pd.cut(
             values,
             bins=[-1, 0, 1, 2, float("inf")],
@@ -746,7 +886,6 @@ def categorize_batch_feature(feature, series):
         ).astype(str)
 
     if feature == "previous_cancellations":
-
         return pd.cut(
             values,
             bins=[-1, 0, 1, float("inf")],
@@ -754,88 +893,52 @@ def categorize_batch_feature(feature, series):
         ).astype(str)
 
     if feature == "required_car_parking_spaces":
-
-        return np.where(values == 0, "0 spaces", "1+ spaces")
+        return np.where(values.fillna(0) == 0, "0 spaces", "1+ spaces")
 
     if feature == "adr":
-
         return pd.cut(
             values,
             bins=[-float("inf"), 50, 100, 150, 200, float("inf")],
-            labels=[
-                "Under $50",
-                "$50-$100",
-                "$100-$150",
-                "$150-$200",
-                "Over $200"
-            ]
+            labels=["Under $50", "$50–$100", "$100–$150", "$150–$200", "Over $200"]
         ).astype(str)
 
     return values.fillna("Unknown").astype(str)
 
 
-def create_feature_analysis(batch_data):
+def get_business_insight_data(data, feature):
+    """Summarize observed cancellation rate and booking volume by feature group."""
+    grouped = categorize_insight_feature(feature, data[feature])
+    temp = pd.DataFrame({
+        "Category": grouped,
+        "is_canceled": data["is_canceled"].astype(int).to_numpy()
+    })
 
-    analysis_data = batch_data.copy()
-
-    analysis_data["Predicted Status"] = np.where(
-        analysis_data["Prediction"] == 1,
-        "Predicted Canceled",
-        "Predicted Not Canceled"
-    )
-
-    analysis_results = {}
-
-    for feature in BATCH_FEATURES:
-
-        grouped_values = categorize_batch_feature(
-            feature,
-            analysis_data[feature]
+    if feature in ["country", "agent"]:
+        top_categories = temp["Category"].value_counts().head(8).index
+        temp["Category"] = temp["Category"].where(
+            temp["Category"].isin(top_categories), "Other"
         )
 
-        temp = pd.DataFrame({
-            "Category": grouped_values,
-            "Predicted Status": analysis_data["Predicted Status"]
-        })
+    summary = (
+        temp.groupby("Category", observed=False)
+        .agg(
+            Bookings=("is_canceled", "size"),
+            Canceled=("is_canceled", "sum"),
+            Cancellation_Rate=("is_canceled", "mean")
+        )
+        .reset_index()
+    )
 
-        # Limit high-cardinality features to the 8 most common
-        # categories, combining the remaining categories as Other.
-        if feature in ["country", "agent"]:
+    summary = summary[summary["Bookings"] > 0].copy()
+    summary["Cancellation Rate (%)"] = (summary["Cancellation_Rate"] * 100).round(2)
+    summary["Not Canceled"] = summary["Bookings"] - summary["Canceled"]
+    summary = summary.sort_values("Bookings", ascending=False)
 
-            top_categories = (
-                temp["Category"]
-                .value_counts()
-                .head(8)
-                .index
-            )
-
-            temp["Category"] = temp["Category"].where(
-                temp["Category"].isin(top_categories),
-                "Other"
-            )
-
-        percentages = pd.crosstab(
-            temp["Category"],
-            temp["Predicted Status"],
-            normalize="columns"
-        ) * 100
-
-        if "Predicted Canceled" not in percentages.columns:
-            percentages["Predicted Canceled"] = 0.0
-
-        if "Predicted Not Canceled" not in percentages.columns:
-            percentages["Predicted Not Canceled"] = 0.0
-
-        percentages = percentages[
-            ["Predicted Canceled", "Predicted Not Canceled"]
-        ]
-
-        analysis_results[feature] = percentages.round(2)
-
-    return analysis_results
+    return summary[[
+        "Category", "Bookings", "Canceled", "Not Canceled", "Cancellation Rate (%)"
+    ]]
 
 
-# =====================================================
 # 9. SIDEBAR
 # =====================================================
 
@@ -925,19 +1028,18 @@ with st.sidebar:
 
 
 # =====================================================
+# =====================================================
 # 10. DASHBOARD HEADER
 # =====================================================
 
 st.markdown(
     """
     <div class="hero">
-        <div class="hero-title">
-            🏨 Hotel Booking Cancellation Predictor
-        </div>
+        <div class="hero-eyebrow">HOTEL ANALYTICS • MACHINE LEARNING</div>
+        <div class="hero-title">Hotel Booking Cancellation Prediction</div>
         <p class="hero-description">
-            Predict hotel booking cancellations using
-            machine learning models.
-            Analyze individual bookings or multiple bookings.
+            Understand booking cancellation risk and explore the patterns
+            behind hotel booking behavior.
         </p>
     </div>
     """,
@@ -945,123 +1047,20 @@ st.markdown(
 )
 
 st.markdown(
-    '<div class="dashboard-title">Dashboard Overview</div>',
-    unsafe_allow_html=True
-)
-
-st.markdown(
-    '<div class="dashboard-subtitle">'
-    'Analyze booking information and predict cancellation risk.'
-    '</div>',
+    '<div class="dashboard-title">Explore Hotel Booking Data</div>',
     unsafe_allow_html=True
 )
 
 
 # =====================================================
-# 11. DASHBOARD OVERVIEW CARDS
+# =====================================================
+# 13. SELECT APPLICATION SECTION
 # =====================================================
 
-col1, col2, col3 = st.columns(3)
-
-with col1:
-    st.metric(
-        label="Available Models",
-        value="05",
-        delta="5 trained models"
-    )
-
-with col2:
-    st.metric(
-        label="Input Features",
-        value="10",
-        delta="Important features"
-    )
-
-with col3:
-    st.metric(
-        label="Recommended Model",
-        value="Random Forest",
-        delta="Team's selected best model"
-    )
-
-
-# =====================================================
-# 12. FEATURE GUIDE
-# =====================================================
-
-with st.expander("📖 Understand the 10 Booking Features"):
-
-    st.markdown(
-        "Learn what each booking feature means before entering your information."
-    )
-
-    feature_explanations = [
-        (
-            "🌍 1. Guest Country",
-            "The country where the hotel guest comes from.",
-            "Example: Cambodia, Portugal, United Kingdom."
-        ),
-        (
-            "📅 2. Lead Time",
-            "The number of days between booking and arrival."
-        ),
-        (
-            "💳 3. Deposit Type",
-            "The deposit or payment condition attached to the booking."
-        ),
-        (
-            "🏢 4. Booking Agent",
-            "The ID of the travel agent or intermediary that made the booking."
-        ),
-        (
-            "📢 5. Market Segment",
-            "The category describing how the booking was obtained."
-        ),
-        (
-            "⭐ 6. Total Special Requests",
-            "The number of additional requests made by the guest."
-        ),
-        (
-            "👤 7. Customer Type",
-            "The category describing the guest's booking."
-        ),
-        (
-            "🔄 8. Previous Cancellations",
-            "The number of previous hotel bookings canceled by the guest."
-        ),
-        (
-            "🚗 9. Parking Spaces Required",
-            "The number of car parking spaces requested."
-        ),
-        (
-            "💰 10. Average Daily Rate (ADR)",
-            "The average room revenue per occupied room per day."
-        ),
-    ]
-
-    for item in feature_explanations:
-
-        st.markdown(f"**{item[0]}**")
-        st.write(item[1])
-
-        if len(item) > 2:
-            st.caption(item[2])
-
-        st.divider()
-
-
-# =====================================================
-# 13. SELECT PREDICTION MODE
-# =====================================================
-
-st.markdown(
-    '<div class="section-title">🔎 Choose Prediction Mode</div>',
-    unsafe_allow_html=True
-)
 
 prediction_mode = st.radio(
-    "Select how you want to predict bookings:",
-    ["Single Booking", "Multiple Bookings"],
+    "Choose single-booking prediction or multiple-booking analysis.",
+    ["Single Booking", "Multiple Booking"],
     horizontal=True,
     key="prediction_mode"
 )
@@ -1069,11 +1068,49 @@ prediction_mode = st.radio(
 st.divider()
 
 
-# =====================================================
 # 14. SINGLE BOOKING MODE
 # =====================================================
 
 if prediction_mode == "Single Booking":
+
+    st.markdown(
+        '<div class="section-title">Single Booking Overview</div>',
+        unsafe_allow_html=True
+    )
+    overview_cols = st.columns(3)
+    overview_cards = [
+        ("Available Models", str(len(MODEL_FILES)), "Five trained machine learning models"),
+        ("Important Features", "10", "Booking details used by the prediction form"),
+        ("Recommended Model", RECOMMENDED_MODEL, "Best overall model based on project evaluation"),
+    ]
+    for col, (label, value, help_text) in zip(overview_cols, overview_cards):
+        with col:
+            st.metric(label, value, help=help_text)
+
+    with st.expander("📖 Understand the 10 Important Booking Features"):
+        st.markdown(
+            "Learn what each booking feature means before entering your information."
+        )
+        feature_explanations = [
+            ("🌍 1. Guest Country", "The country where the hotel guest comes from.", "Example: Cambodia, Portugal, United Kingdom."),
+            ("📅 2. Lead Time", "The number of days between booking and arrival."),
+            ("💳 3. Deposit Type", "The deposit or payment condition attached to the booking."),
+            ("🏢 4. Booking Agent", "The ID of the travel agent or intermediary that made the booking."),
+            ("📢 5. Market Segment", "The category describing how the booking was obtained."),
+            ("⭐ 6. Total Special Requests", "The number of additional requests made by the guest."),
+            ("👤 7. Customer Type", "The category describing the guest's booking."),
+            ("🔄 8. Previous Cancellations", "The number of previous hotel bookings canceled by the guest."),
+            ("🚗 9. Parking Spaces Required", "The number of car parking spaces requested."),
+            ("💰 10. Average Daily Rate (ADR)", "The average room revenue per occupied room per day."),
+        ]
+        for item in feature_explanations:
+            st.markdown(f"**{item[0]}**")
+            st.write(item[1])
+            if len(item) > 2:
+                st.caption(item[2])
+            st.divider()
+
+    st.divider()
 
     st.markdown(
         '<div class="section-title">📋 Booking Information</div>',
@@ -1389,7 +1426,14 @@ if prediction_mode == "Single Booking":
 
             if explanations:
 
-                st.markdown("**Top factors affecting this prediction**")
+                st.markdown("**Key factors affecting this prediction**")
+                st.caption(
+                    "The details below compare the selected booking with typical "
+                    "training-dataset values. They explain how the model responds "
+                    "to each input, not the confirmed reason a guest may cancel."
+                )
+
+                st.markdown("**Detailed explanation of each factor**")
 
                 for item in explanations:
 
@@ -1437,424 +1481,284 @@ if prediction_mode == "Single Booking":
             st.warning(f"Unable to generate the explanation: {e}")
 
         st.caption(
-            "Note: These are sensitivity comparisons, not proof of cause "
-            "and effect. Each feature is changed individually."
+            "Note: These comparisons show model sensitivity, not proven causes "
+            "of guest cancellations."
         )
 
 
 # =====================================================
-# 15. MULTIPLE BOOKINGS MODE
+# =====================================================
+# 15. MULTIPLE BOOKING ANALYSIS
 # =====================================================
 
 else:
 
     st.markdown(
-        '<div class="section-title">📊 Multiple Booking Prediction</div>',
+        '<div class="section-title">Multiple Booking Analysis</div>',
         unsafe_allow_html=True
     )
-
     st.caption(
-        "Predict cancellations for real booking records from the existing "
-        "hotel dataset. Uploading external datasets is not supported."
+        "Upload your own booking spreadsheet to predict multiple bookings."
     )
 
-    available_bookings = len(X_test)
-
-    booking_options = [
-        count for count in [100, 200, 500, 1000, 2000, 5000]
-        if count <= available_bookings
-    ]
-
-    booking_options.append(available_bookings)
-
-    booking_options = list(dict.fromkeys(booking_options))
-
-    # Number of bookings and model on one line
-
-    col_count, col_model = st.columns([1, 1])
-
-    with col_count:
-
-        booking_choice = st.selectbox(
-            "Number of Bookings",
-            [
-                f"{count:,} bookings"
-                for count in booking_options[:-1]
-            ] + [
-                f"All Available ({available_bookings:,})"
-            ],
-            key="batch_booking_count"
-        )
-
-    with col_model:
-
-        batch_model = st.selectbox(
-            "Select Model",
-            list(MODEL_FILES.keys()),
-            index=list(MODEL_FILES.keys()).index(RECOMMENDED_MODEL),
-            key="batch_model_selector"
-        )
-
-    if booking_choice.startswith("All Available"):
-
-        selected_count = available_bookings
-
-    else:
-
-        selected_count = int(
-            booking_choice.split()[0].replace(",", "")
-        )
-
+    st.markdown("### Upload Your Booking Dataset")
+    st.write(
+        "Upload an Excel (.xlsx) or CSV file. Your file must contain all 10 "
+        "required columns using the exact names below:"
+    )
+    st.markdown("\n".join(f"- `{column}`" for column in REQUIRED_UPLOAD_COLUMNS))
+    st.caption("Additional columns are allowed, but they will be ignored.")
     st.info(
-        f"Your selection contains **{selected_count:,} real bookings** "
-        f"from the available test dataset of **{available_bookings:,} bookings**."
+        "The model uses these 10 uploaded fields. Other original booking fields "
+        "are filled with the same typical reference values used by the single-booking form. "
+        "Extra uploaded columns do not affect the prediction."
     )
 
-    run_batch = st.button(
-        "🔮 Predict Multiple Bookings",
-        use_container_width=True,
-        type="primary"
+    uploaded_file = st.file_uploader(
+        "Choose an Excel or CSV file",
+        type=["xlsx", "csv"],
+        key="multiple_booking_upload"
     )
 
-    # Recalculate when the user clicks or changes model/count
-
-    previous_batch_settings = st.session_state.get(
-        "batch_settings"
-    )
-
-    current_batch_settings = (
-        selected_count,
-        batch_model
-    )
-
-    should_run_batch = (
-        run_batch
-        or (
-            "batch_results" in st.session_state
-            and previous_batch_settings != current_batch_settings
-        )
-    )
-
-    if should_run_batch:
-
+    if uploaded_file is not None:
         try:
+            file_name = uploaded_file.name.lower()
+            if file_name.endswith(".xlsx"):
+                uploaded_raw_df = pd.read_excel(uploaded_file, engine="openpyxl")
+            else:
+                uploaded_raw_df = pd.read_csv(uploaded_file)
 
-            with st.spinner(
-                f"Predicting {selected_count:,} bookings..."
+            cleaned_upload_df, upload_warnings = validate_uploaded_bookings(
+                uploaded_raw_df
+            )
+
+            extra_columns = [
+                column for column in uploaded_raw_df.columns
+                if column not in REQUIRED_UPLOAD_COLUMNS
+            ]
+            if extra_columns:
+                st.success(
+                    f"Found all 10 required columns. {len(extra_columns)} extra "
+                    "column(s) will be ignored."
+                )
+            else:
+                st.success("Found all 10 required columns.")
+
+            st.caption(
+                f"Ready to predict {len(cleaned_upload_df):,} booking record(s)."
+            )
+            for warning in upload_warnings:
+                st.warning(warning)
+
+            with st.expander("Preview uploaded booking data"):
+                st.dataframe(
+                    cleaned_upload_df.head(20),
+                    use_container_width=True,
+                    hide_index=True
+                )
+
+            upload_model = st.selectbox(
+                "Choose prediction model",
+                list(MODEL_FILES.keys()),
+                index=list(MODEL_FILES.keys()).index(RECOMMENDED_MODEL),
+                key="multiple_upload_model"
+            )
+
+            if st.button(
+                "Predict Uploaded Bookings",
+                type="primary",
+                use_container_width=True,
+                key="predict_uploaded_bookings"
             ):
-
-                selected_indices = ordered_test_indices[:selected_count]
-
-                batch_raw = X_test.loc[selected_indices].copy()
-                batch_actual = y_test.loc[selected_indices].copy()
-
-                # Preprocess the exact selected test records.
-                batch_processed = prepare_batch_data(batch_raw)
-
-                batch_predictions, batch_probabilities = predict_booking(
-                    batch_model,
-                    batch_processed
-                )
-
-                batch_results = batch_raw[BATCH_FEATURES].copy()
-
-                batch_results["Prediction"] = batch_predictions
-
-                batch_results["Predicted Status"] = np.where(
-                    batch_predictions == 1,
-                    "Canceled",
-                    "Not Canceled"
-                )
-
-                if batch_probabilities is not None:
-
-                    batch_results["Cancellation Probability (%)"] = (
-                        np.round(batch_probabilities, 2)
+                with st.spinner("Predicting booking cancellations..."):
+                    result_df, upload_predictions, upload_probabilities = (
+                        predict_uploaded_bookings(cleaned_upload_df, upload_model)
                     )
 
-                batch_results["Actual Status"] = np.where(
-                    batch_actual.to_numpy() == 1,
-                    "Canceled",
-                    "Not Canceled"
+                total_uploaded = len(upload_predictions)
+                canceled_count = int((upload_predictions == 1).sum())
+                not_canceled_count = total_uploaded - canceled_count
+                predicted_rate = (
+                    canceled_count / total_uploaded * 100 if total_uploaded else 0
                 )
 
-                batch_results["Correct Prediction"] = (
-                    batch_predictions == batch_actual.to_numpy()
+                st.session_state["uploaded_prediction_results"] = result_df
+                st.session_state["uploaded_prediction_model"] = upload_model
+                st.session_state["uploaded_prediction_summary"] = {
+                    "total": total_uploaded,
+                    "canceled": canceled_count,
+                    "not_canceled": not_canceled_count,
+                    "rate": predicted_rate,
+                    "mean_probability": (
+                        float(np.mean(upload_probabilities))
+                        if upload_probabilities is not None else None
+                    ),
+                }
+
+            if "uploaded_prediction_results" in st.session_state:
+                saved_results = st.session_state["uploaded_prediction_results"]
+                saved_summary = st.session_state["uploaded_prediction_summary"]
+                st.divider()
+                st.markdown("#### Uploaded Dataset Prediction Results")
+                st.caption(
+                    f"Model used: {st.session_state['uploaded_prediction_model']}"
                 )
 
-                st.session_state["batch_results"] = batch_results
-                st.session_state["batch_actual"] = batch_actual
-                st.session_state["batch_settings"] = current_batch_settings
-                st.session_state["batch_model_used"] = batch_model
+                result_metrics = st.columns(4)
+                result_metrics[0].metric("Total Bookings", f"{saved_summary['total']:,}")
+                result_metrics[1].metric("Predicted Canceled", f"{saved_summary['canceled']:,}")
+                result_metrics[2].metric("Predicted Not Canceled", f"{saved_summary['not_canceled']:,}")
+                result_metrics[3].metric("Predicted Cancellation Rate", f"{saved_summary['rate']:.1f}%")
+
+                if saved_summary["mean_probability"] is not None:
+                    st.metric(
+                        "Average Cancellation Risk Probability",
+                        f"{saved_summary['mean_probability']:.1f}%"
+                    )
+
+                # -------------------------------------------------
+                # CANCELLATION PATTERNS & BUSINESS STRATEGIES
+                # -------------------------------------------------
+                st.divider()
+                st.markdown("### Cancellation Patterns & Business Strategies")
+                st.caption(
+                    "Explore which booking groups receive higher cancellation-risk predictions. "
+                    "These are patterns in the model's predictions, not confirmed customer reasons "
+                    "or proof that a feature causes cancellation."
+                )
+
+                analysis_df = saved_results.copy()
+                analysis_df["Predicted_Canceled_Flag"] = (
+                    analysis_df["Predicted Status"] == "Canceled"
+                ).astype(int)
+
+                factor_configs = [
+                    ("deposit_type", "Deposit Type"),
+                    ("market_segment", "Market Segment"),
+                    ("customer_type", "Customer Type"),
+                    ("lead_time", "Lead Time"),
+                ]
+
+                chart_cols = st.columns(2)
+                strategy_signals = []
+
+                for factor_index, (factor, factor_title) in enumerate(factor_configs):
+                    grouped_values = categorize_insight_feature(
+                        factor, analysis_df[factor]
+                    )
+                    factor_data = pd.DataFrame({
+                        "Category": grouped_values,
+                        "Predicted_Canceled_Flag": analysis_df["Predicted_Canceled_Flag"]
+                    })
+                    factor_summary = (
+                        factor_data.groupby("Category", observed=False)
+                        .agg(
+                            Bookings=("Predicted_Canceled_Flag", "size"),
+                            Predicted_Canceled=("Predicted_Canceled_Flag", "sum"),
+                            Predicted_Cancellation_Rate=("Predicted_Canceled_Flag", "mean")
+                        )
+                        .reset_index()
+                    )
+                    factor_summary = factor_summary[factor_summary["Bookings"] > 0].copy()
+                    factor_summary["Predicted Cancellation Rate (%)"] = (
+                        factor_summary["Predicted_Cancellation_Rate"] * 100
+                    ).round(1)
+                    factor_summary = factor_summary.sort_values(
+                        "Predicted Cancellation Rate (%)", ascending=False
+                    )
+
+                    with chart_cols[factor_index % 2]:
+                        st.markdown(f"**{factor_title}**")
+                        st.bar_chart(
+                            factor_summary.set_index("Category")[
+                                ["Predicted Cancellation Rate (%)"]
+                            ],
+                            use_container_width=True
+                        )
+                        st.dataframe(
+                            factor_summary[[
+                                "Category", "Bookings", "Predicted_Canceled",
+                                "Predicted Cancellation Rate (%)"
+                            ]].rename(columns={
+                                "Predicted_Canceled": "Predicted Canceled"
+                            }),
+                            use_container_width=True,
+                            hide_index=True
+                        )
+
+                    if not factor_summary.empty:
+                        highest_group = factor_summary.iloc[0]
+                        if int(highest_group["Bookings"]) >= 3:
+                            strategy_signals.append((
+                                factor, str(highest_group["Category"]),
+                                float(highest_group["Predicted Cancellation Rate (%)"]),
+                                int(highest_group["Bookings"])
+                            ))
+
+                st.markdown("#### Suggested Actions for Hotel Management")
+                strategy_text = {
+                    "deposit_type": (
+                        "Review the deposit and payment policy for this group. Consider a clearly explained "
+                        "deposit, flexible options for eligible guests, and reminders before payment deadlines."
+                    ),
+                    "market_segment": (
+                        "Review the booking channel's cancellation terms and customer journey. Test clearer "
+                        "policy messages and channel-specific confirmation reminders."
+                    ),
+                    "customer_type": (
+                        "Compare repeat and first-time guest behavior. Consider loyalty benefits for reliable "
+                        "guests and earlier confirmation checks for higher-risk groups."
+                    ),
+                    "lead_time": (
+                        "For bookings made far in advance, send scheduled reminders and offer easy date-change "
+                        "options so guests can update plans instead of canceling."
+                    ),
+                }
+
+                if strategy_signals:
+                    for factor, category, rate, volume in strategy_signals:
+                        factor_label = dict(factor_configs)[factor]
+                        st.markdown(
+                            f"- **{factor_label}: {category}** — {rate:.1f}% of this group "
+                            f"is predicted to cancel ({volume:,} booking(s)). {strategy_text[factor]}"
+                        )
+                else:
+                    st.info(
+                        "There are not enough bookings in each group to identify stable patterns. "
+                        "Upload a larger sample to explore segment-level signals."
+                    )
+
+                st.info(
+                    "Strategy guidance: treat these results as decision-support signals. Before changing "
+                    "pricing or deposit rules, compare predictions with actual cancellation outcomes over time "
+                    "and run a small controlled test."
+                )
+
+                st.dataframe(
+                    saved_results,
+                    use_container_width=True,
+                    hide_index=True
+                )
+
+                csv_bytes = saved_results.to_csv(index=False).encode("utf-8-sig")
+                st.download_button(
+                    "Download Prediction Results (CSV)",
+                    data=csv_bytes,
+                    file_name="hotel_booking_predictions.csv",
+                    mime="text/csv",
+                    use_container_width=True
+                )
+
+                st.caption(
+                    "These are model predictions, not confirmed booking outcomes. "
+                    "Cancellation probability is an estimate from the selected model."
+                )
 
         except Exception as e:
+            st.error(f"Unable to process the uploaded file: {e}")
 
-            st.error(f"Multiple booking prediction failed: {e}")
 
-    # Display batch results
 
-    if (
-        "batch_results" in st.session_state
-        and st.session_state.get("batch_settings") == current_batch_settings
-    ):
-
-        batch_results = st.session_state["batch_results"]
-        batch_actual = st.session_state["batch_actual"]
-
-        total = len(batch_results)
-
-        canceled_count = int(
-            (batch_results["Prediction"] == 1).sum()
-        )
-
-        not_canceled_count = total - canceled_count
-
-        cancellation_rate = (
-            canceled_count / total * 100
-            if total > 0 else 0
-        )
-
-        st.divider()
-
-        st.markdown(
-            '<div class="section-title">📈 Prediction Summary</div>',
-            unsafe_allow_html=True
-        )
-
-        col1, col2, col3, col4 = st.columns(4)
-
-        with col1:
-            st.metric("Total Bookings", f"{total:,}")
-
-        with col2:
-            st.metric(
-                "Predicted Canceled",
-                f"{canceled_count:,}"
-            )
-
-        with col3:
-            st.metric(
-                "Predicted Not Canceled",
-                f"{not_canceled_count:,}"
-            )
-
-        with col4:
-            st.metric(
-                "Cancellation Rate",
-                f"{cancellation_rate:.2f}%"
-            )
-
-        st.markdown(
-            '<div class="section-title">📊 Prediction Distribution</div>',
-            unsafe_allow_html=True
-        )
-
-        distribution = pd.DataFrame({
-            "Prediction": [
-                "Canceled",
-                "Not Canceled"
-            ],
-            "Bookings": [
-                canceled_count,
-                not_canceled_count
-            ]
-        })
-
-        st.bar_chart(
-            distribution.set_index("Prediction")
-        )
-
-        # Model evaluation using actual test labels.
-        # Actual labels are not supplied to the model.
-
-        st.markdown(
-            '<div class="section-title">🎯 Model Performance on Selected Test Records</div>',
-            unsafe_allow_html=True
-        )
-
-        accuracy = accuracy_score(
-            batch_actual,
-            batch_results["Prediction"]
-        )
-
-        precision = precision_score(
-            batch_actual,
-            batch_results["Prediction"],
-            zero_division=0
-        )
-
-        recall = recall_score(
-            batch_actual,
-            batch_results["Prediction"],
-            zero_division=0
-        )
-
-        f1 = f1_score(
-            batch_actual,
-            batch_results["Prediction"],
-            zero_division=0
-        )
-
-        col1, col2, col3, col4 = st.columns(4)
-
-        with col1:
-            st.metric("Accuracy", f"{accuracy * 100:.2f}%")
-
-        with col2:
-            st.metric("Precision", f"{precision * 100:.2f}%")
-
-        with col3:
-            st.metric("Recall", f"{recall * 100:.2f}%")
-
-        with col4:
-            st.metric("F1 Score", f"{f1 * 100:.2f}%")
-
-        st.caption(
-            "Performance metrics compare predictions with the actual "
-            "cancellation labels of these held-out test records."
-        )
-
-        # Feature analysis
-
-        st.divider()
-
-        st.markdown(
-            '<div class="section-title">🔍 Analysis of the 10 Booking Features</div>',
-            unsafe_allow_html=True
-        )
-
-        st.caption(
-            "Percentages show how each category is distributed within "
-            "the predicted-canceled and predicted-not-canceled groups. "
-            "They describe the selected bookings, not causal effects."
-        )
-
-        try:
-
-            feature_analysis = create_feature_analysis(
-                batch_results
-            )
-
-            for feature in BATCH_FEATURES:
-
-                with st.expander(
-                    FEATURE_NAMES.get(feature, feature),
-                    expanded=False
-                ):
-
-                    analysis_table = feature_analysis[feature].copy()
-
-                    analysis_table = analysis_table.rename(
-                        columns={
-                            "Predicted Canceled": "Predicted Canceled (%)",
-                            "Predicted Not Canceled": "Predicted Not Canceled (%)"
-                        }
-                    )
-
-                    st.dataframe(
-                        analysis_table,
-                        use_container_width=True
-                    )
-
-        except Exception as e:
-
-            st.warning(
-                f"Unable to generate feature analysis: {e}"
-            )
-
-        # Individual booking results
-
-        st.divider()
-
-        st.markdown(
-            '<div class="section-title">📋 Individual Booking Predictions</div>',
-            unsafe_allow_html=True
-        )
-
-        st.caption(
-            "Each row represents an actual booking from the selected test records."
-        )
-
-        display_columns = (
-            BATCH_FEATURES
-            + [
-                "Predicted Status",
-                "Actual Status",
-                "Correct Prediction"
-            ]
-        )
-
-        if "Cancellation Probability (%)" in batch_results.columns:
-
-            display_columns.insert(
-                -3,
-                "Cancellation Probability (%)"
-            )
-
-        st.dataframe(
-            batch_results[display_columns],
-            use_container_width=True,
-            height=450
-        )
-
-       
-        # Download
-
-        import io
-
-        st.markdown(
-            '<div class="section-title">📥 Download Prediction Results</div>',
-            unsafe_allow_html=True
-        )
-
-        excel_buffer = io.BytesIO()
-
-        with pd.ExcelWriter(excel_buffer, engine="openpyxl") as writer:
-
-            batch_results.to_excel(
-                writer,
-                index=False,
-                sheet_name="Prediction Records"
-            )
-
-            worksheet = writer.sheets["Prediction Records"]
-
-            # Format the header
-            from openpyxl.styles import Font, PatternFill, Alignment
-
-            for cell in worksheet[1]:
-                cell.font = Font(bold=True, color="FFFFFF")
-                cell.fill = PatternFill(
-                    start_color="17365D",
-                    end_color="17365D",
-                    fill_type="solid"
-                )
-                cell.alignment = Alignment(horizontal="center")
-
-            # Adjust column widths
-            for column in worksheet.columns:
-                max_length = max(
-                    len(str(cell.value or ""))
-                    for cell in column
-                )
-                worksheet.column_dimensions[
-                    column[0].column_letter
-                ].width = min(max_length + 3, 35)
-
-            worksheet.freeze_panes = "A2"
-            worksheet.auto_filter.ref = worksheet.dimensions
-
-        st.download_button(
-            label="⬇️ Download All Booking Results (Excel)",
-            data=excel_buffer.getvalue(),
-            file_name="hotel_booking_batch_predictions.xlsx",
-            mime="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
-            use_container_width=True
-        )
-
-
-
-# =====================================================
 # 16. FOOTER
 # =====================================================
 
