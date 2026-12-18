@@ -159,6 +159,9 @@ streamlit run app/app.py
 The application allows users to enter 10 important features hotel booking information and receive a prediction of whether a booking is likely to be cancelled. Users can also select the machine learning model and test multiple bookings using the demo application.
  Moreover, users can upload file (excel or csv) which contain the same 10 columns name to make predition.
 
+
+
+
 ## 6. Team Members and Responsibilities
 
 | Name | GitHub Username | Algorithm | Notebook | Shared Responsibilities |
@@ -168,6 +171,8 @@ The application allows users to enter 10 important features hotel booking inform
 | Chean Channika | @cheanchannika-sudo | Decision Tree | cheanchannika_decision_tree.ipynb | Data Cleaning ,  Web-app  |
 | Mony Kosalthida | @Kosalthida | Logistic Regression | Mony_Kosalthida_logistic_regression.ipynb | Data Collection , EDA , Model Comparing  |
 | Eam Linsophary | @eamlinsophary | K-Nearest Neighbors (KNN) | Eam_Linsophary_KNN_model.ipynb | Data Collection , Data Cleaning , Slides  |
+
+
 
 ## 7. Model Results and Comparison
 
@@ -259,6 +264,8 @@ The following table presents the Gradient Boosting model results.
 **Final Recommendation:** After comparing all five algorithms, we selected Random Forest as the best-performing model.
 
 
+#### Testing results 
+
 | **Model** | **Accuracy** | **Precision** | **Recall** | **F1-Score** | **ROC-AUC** | **Training Time (s)** |
 |---|---:|---:|---:|---:|---:|---:|
 | Decision Tree | 0.8323 | 0.7747 | 0.7713 | 0.7730 | 0.8196 | 872.1969 |
@@ -279,7 +286,6 @@ The following table presents the Gradient Boosting model results.
 | Logistic Regression | Fastest training time | Lower overall F1-score |
 | KNN | Good ROC-AUC | Slower prediction |
 | Decision Tree | Easy to understand | Lower overall performance |
-
 
 
 ## 8. AI Tools Usage

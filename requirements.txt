@@ -49,7 +49,3 @@ scikit-learn==1.9.1
 joblib==1.6.0
 pycountry==26.2.16
 
-
-# xgboost
-# lightgbm
-# catboost
